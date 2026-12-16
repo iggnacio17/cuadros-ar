@@ -1,13 +1,23 @@
 {
+  "targetsFirma": "cuadros/imagenes/prueba.jpg",
   "cuadros": [
     {
       "id": "prueba",
       "imagen": "cuadros/imagenes/prueba.jpg",
-      "titulo": "Canción de prueba",
+      "titulo": "Álbum de prueba",
       "artista": "Cuadros AR",
       "portada": "cuadros/portadas/prueba.jpg",
-      "cancion": "audio/prueba.wav",
-      "color": "#ff4f8b"
+      "color": "#ff4f8b",
+      "canciones": [
+        {
+          "titulo": "Melodía de prueba",
+          "cancion": "audio/prueba.wav"
+        },
+        {
+          "titulo": "Melodía de prueba (otra vez)",
+          "cancion": "audio/prueba.wav"
+        }
+      ]
     }
   ]
 }

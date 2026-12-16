@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuadros AR · Catálogo</title>
+<link rel="stylesheet" href="css/editor.css">
+<script src="js/drive.js"></script>
+</head>
+<body>
+<header class="cabecera">
+  <div>
+    <h1>Catálogo de cuadros</h1>
+    <p id="resumen">Cargando…</p>
+  </div>
+  <div class="acciones">
+    <button id="btn-agregar" class="secundario">+ Agregar cuadro</button>
+    <button id="btn-publicar" class="primario">Guardar y publicar</button>
+  </div>
+</header>
+
+<div id="aviso-servidor" class="aviso oculto">
+  El editor solo puede guardar si lo abres desde tu computador con <b>editor.cmd</b> (doble clic en ese archivo dentro de la carpeta CuadrosAR).
+</div>
+
+<main id="lista" class="lista"></main>
+
+<section id="panel" class="panel oculto">
+  <div class="panel-caja">
+    <h2 id="panel-titulo">Guardando…</h2>
+    <div class="progreso"><div id="panel-barra"></div></div>
+    <ol id="panel-pasos"></ol>
+    <pre id="panel-salida" class="oculto"></pre>
+    <button id="panel-cerrar" class="primario oculto">Listo</button>
+  </div>
+</section>
+
+<template id="tpl-cuadro">
+  <article class="tarjeta">
+    <div class="fotos">
+      <label class="foto cuadro">
+        <img alt="">
+        <span>Foto del cuadro<small>de frente, sin reflejos</small></span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" data-campo="imagen">
+      </label>
+      <label class="foto portada">
+        <img alt="">
+        <span>Portada<small>opcional</small></span>
+        <input type="file" accept="image/jpeg,image/png,image/webp" data-campo="portada">
+      </label>
+    </div>
+    <div class="datos">
+      <div class="fila">
+        <input class="t-titulo" data-campo="titulo" placeholder="Nombre del álbum o del cuadro">
+        <input class="t-color" type="color" data-campo="color" title="Color del brillo">
+      </div>
+      <input data-campo="artista" placeholder="Artista">
+      <div class="canciones-cabeza">
+        <h3>Canciones</h3>
+        <span class="ayuda">Pega el link de "Compartir" de Google Drive</span>
+      </div>
+      <ol class="canciones"></ol>
+      <div class="pie">
+        <button class="secundario" data-accion="agregar-cancion">+ Agregar canción</button>
+        <div class="mover">
+          <button class="icono" data-accion="subir" title="Subir">↑</button>
+          <button class="icono" data-accion="bajar" title="Bajar">↓</button>
+          <button class="peligro" data-accion="eliminar">Eliminar cuadro</button>
+        </div>
+      </div>
+    </div>
+  </article>
+</template>
+
+<template id="tpl-cancion">
+  <li class="cancion">
+    <input class="c-titulo" placeholder="Nombre de la canción">
+    <input class="c-link" placeholder="https://drive.google.com/file/d/…">
+    <button class="icono" data-accion="probar" title="Probar">▶</button>
+    <button class="icono" data-accion="quitar" title="Quitar">✕</button>
+    <small class="c-aviso"></small>
+  </li>
+</template>
+
+<audio id="audio-prueba"></audio>
+<script type="module" src="js/editor.js"></script>
+</body>
+</html>

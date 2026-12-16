@@ -8,6 +8,7 @@
 <link rel="stylesheet" href="css/estilo.css">
 <script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
 <script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<script src="js/drive.js"></script>
 <script src="js/vinilo.js"></script>
 </head>
 <body>
@@ -35,22 +36,33 @@
 </section>
 
 <div id="ficha" class="oculto">
-  <img id="ficha-portada" alt="">
-  <div class="ficha-texto">
-    <div id="ficha-titulo"></div>
-    <div id="ficha-artista"></div>
-    <div class="ficha-pie">
-      <div class="barra"><div id="ficha-progreso"></div></div>
-      <span id="ficha-estado"></span>
+  <div class="ficha-cabeza">
+    <img id="ficha-portada" alt="">
+    <div class="ficha-texto">
+      <div id="ficha-titulo"></div>
+      <div id="ficha-artista"></div>
+      <div id="ficha-estado"></div>
     </div>
+  </div>
+  <div class="ficha-tiempo">
+    <span id="t-actual">0:00</span>
+    <input id="ficha-barra" type="range" min="0" max="1000" value="0" step="1" aria-label="Avance de la canción">
+    <span id="t-total">0:00</span>
+  </div>
+  <div class="ficha-controles">
+    <button id="c-anterior" class="control" aria-label="Canción anterior"><svg viewBox="0 0 24 24"><path d="M6 5h2v14H6zM20 5v14L9.5 12z"/></svg></button>
+    <button id="c-atras" class="control" aria-label="Retroceder 10 segundos"><svg viewBox="0 0 24 24"><path d="M12 5V2L7 6l5 4V7a6 6 0 1 1-6 6H4a8 8 0 1 0 8-8z"/><text x="12" y="16.2" text-anchor="middle">10</text></svg></button>
+    <button id="c-play" class="control grande" aria-label="Reproducir o pausar"><svg class="i-play" viewBox="0 0 24 24"><path d="M8 5v14l11-7z"/></svg><svg class="i-pausa" viewBox="0 0 24 24"><path d="M7 5h3.5v14H7zM13.5 5H17v14h-3.5z"/></svg></button>
+    <button id="c-adelante" class="control" aria-label="Adelantar 10 segundos"><svg viewBox="0 0 24 24"><path d="M12 5V2l5 4-5 4V7a6 6 0 1 0 6 6h2a8 8 0 1 1-8-8z"/><text x="12" y="16.2" text-anchor="middle">10</text></svg></button>
+    <button id="c-siguiente" class="control" aria-label="Canción siguiente"><svg viewBox="0 0 24 24"><path d="M16 5h2v14h-2zM4 5v14l10.5-7z"/></svg></button>
   </div>
 </div>
 
-<audio id="reproductor" playsinline loop></audio>
+<audio id="reproductor" playsinline></audio>
 
 <a-scene
   id="escena"
-  mindar-image="imageTargetSrc: cuadros/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.001"
+  mindar-image="imageTargetSrc: cuadros/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1; filterMinCF: 0.0005; filterBeta: 8; missTolerance: 12; warmupTolerance: 3"
   color-space="sRGB"
   renderer="colorManagement: true; antialias: true"
   vr-mode-ui="enabled: false"

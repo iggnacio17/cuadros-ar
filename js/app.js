@@ -1,6 +1,7 @@
 (() => {
   const SILENCIO = "data:audio/wav;base64,UklGRigAAABXQVZFZm10IBAAAAABAAEAQB8AAEAfAAABAAgAZGF0YQQAAACAgICA";
-  const GRACIA_MS = 700;
+  const GRACIA_MS = 1200;
+  const SALTO = 10;
 
   const $ = id => document.getElementById(id);
   const escena = $("escena");
@@ -14,8 +15,15 @@
     portada: $("ficha-portada"),
     titulo: $("ficha-titulo"),
     artista: $("ficha-artista"),
-    progreso: $("ficha-progreso"),
     estado: $("ficha-estado"),
+    barra: $("ficha-barra"),
+    actual: $("t-actual"),
+    total: $("t-total"),
+    play: $("c-play"),
+    anterior: $("c-anterior"),
+    siguiente: $("c-siguiente"),
+    atras: $("c-atras"),
+    adelante: $("c-adelante"),
     boton: $("btn-empezar")
   };
 
@@ -23,50 +31,76 @@
     cuadros: [],
     vinilos: [],
     visible: null,
-    sonando: null,
-    temporizador: null
+    actual: null,
+    pista: 0,
+    temporizador: null,
+    arrastrando: false
   };
 
   const mostrar = (el, si) => el.classList.toggle("oculto", !si);
-
-  const enlaceDirecto = url => {
-    if (!url || !/google\.com/.test(url)) return url;
-    const m = url.match(/\/d\/([\w-]{10,})/) || url.match(/[?&]id=([\w-]{10,})/);
-    return m ? `https://drive.usercontent.google.com/download?id=${m[1]}&export=download&confirm=t` : url;
+  const vinilo = i => (i === null ? null : estado.vinilos[i]?.components.vinilo);
+  const cuadroActual = () => estado.cuadros[estado.actual];
+  const reloj = s => {
+    if (!isFinite(s) || s < 0) return "0:00";
+    const m = Math.floor(s / 60);
+    return `${m}:${String(Math.floor(s % 60)).padStart(2, "0")}`;
   };
 
-  const vinilo = i => estado.vinilos[i]?.components.vinilo;
+  const ponerEstado = texto => { ui.estado.textContent = texto; };
 
-  const ponerFicha = (c, texto) => {
-    ui.titulo.textContent = c.titulo || "";
-    ui.artista.textContent = c.artista || "";
-    ui.portada.src = c.portada || "";
-    ui.estado.textContent = texto;
+  const pintarBarra = fraccion => {
+    ui.barra.style.setProperty("--p", `${Math.max(0, Math.min(1, fraccion)) * 100}%`);
+  };
+
+  const actualizarFicha = () => {
+    const c = cuadroActual();
+    if (!c) return;
+    const cancion = c.canciones[estado.pista] || {};
+    const varias = c.canciones.length > 1;
+    ui.titulo.textContent = cancion.titulo || c.titulo || "";
+    ui.artista.textContent = [c.artista, varias ? `${c.titulo} · ${estado.pista + 1}/${c.canciones.length}` : null].filter(Boolean).join(" · ");
+    if (c.portada) ui.portada.src = c.portada;
+    else ui.portada.removeAttribute("src");
+    ui.anterior.disabled = ui.siguiente.disabled = !varias;
     document.documentElement.style.setProperty("--acento", c.color || "#ff4f8b");
     mostrar(ui.ficha, true);
   };
 
+  const reproducir = () => reproductor.play().catch(() => {});
+
+  const cargarPista = (i, pista, sonar = true) => {
+    const c = estado.cuadros[i];
+    if (!c || !c.canciones.length) return;
+    if (estado.actual !== null && estado.actual !== i) {
+      vinilo(estado.actual)?.setSonando(false);
+      vinilo(estado.actual)?.setCargando(false);
+    }
+    estado.actual = i;
+    estado.pista = (pista + c.canciones.length) % c.canciones.length;
+    reproductor.src = window.enlaceDirecto(c.canciones[estado.pista].cancion);
+    ui.actual.textContent = "0:00";
+    ui.total.textContent = "0:00";
+    ui.barra.value = 0;
+    pintarBarra(0);
+    actualizarFicha();
+    vinilo(i)?.setCargando(true);
+    ponerEstado("Descargando…");
+    if (sonar) reproducir();
+  };
+
   const encontrado = i => {
     clearTimeout(estado.temporizador);
+    if (estado.visible !== null && estado.visible !== i) vinilo(estado.visible)?.mostrar(false);
     estado.visible = i;
-    const c = estado.cuadros[i];
     mostrar(ui.buscando, false);
     vinilo(i)?.mostrar(true);
-
-    if (estado.sonando !== i) {
-      if (estado.sonando !== null) {
-        vinilo(estado.sonando)?.setSonando(false);
-        vinilo(estado.sonando)?.mostrar(false);
-      }
-      estado.sonando = i;
-      ui.progreso.style.width = "0%";
-      reproductor.src = enlaceDirecto(c.cancion);
-      vinilo(i)?.setCargando(true);
-      ponerFicha(c, "Descargando…");
+    if (estado.actual !== i) {
+      cargarPista(i, 0);
     } else {
-      ponerFicha(c, reproductor.readyState >= 3 ? "Sonando" : "Descargando…");
+      actualizarFicha();
+      vinilo(i)?.setSonando(!reproductor.paused);
+      reproducir();
     }
-    reproductor.play().catch(() => {});
   };
 
   const perdido = i => {
@@ -74,40 +108,94 @@
     clearTimeout(estado.temporizador);
     estado.temporizador = setTimeout(() => {
       estado.visible = null;
-      reproductor.pause();
       vinilo(i)?.mostrar(false);
-      mostrar(ui.ficha, false);
+      reproductor.pause();
       mostrar(ui.buscando, true);
+      ponerEstado("Vuelve a apuntar al cuadro o toca ▶");
     }, GRACIA_MS);
   };
 
+  const esSilencio = () => reproductor.src.startsWith("data:");
+
   reproductor.addEventListener("waiting", () => {
-    if (estado.sonando === null) return;
-    vinilo(estado.sonando)?.setCargando(true);
-    ui.estado.textContent = "Descargando…";
+    if (esSilencio()) return;
+    vinilo(estado.actual)?.setCargando(true);
+    ponerEstado("Descargando…");
   });
 
   reproductor.addEventListener("playing", () => {
-    if (estado.sonando === null) return;
-    vinilo(estado.sonando)?.setCargando(false);
-    vinilo(estado.sonando)?.setSonando(true);
-    ui.estado.textContent = "Sonando";
+    if (esSilencio()) return;
+    vinilo(estado.actual)?.setCargando(false);
+    vinilo(estado.actual)?.setSonando(true);
+    ui.ficha.classList.add("sonando");
+    ponerEstado("Sonando");
   });
 
   reproductor.addEventListener("pause", () => {
-    if (estado.sonando === null) return;
-    vinilo(estado.sonando)?.setSonando(false);
-    if (estado.visible !== null) ui.estado.textContent = "En pausa";
+    if (esSilencio()) return;
+    vinilo(estado.actual)?.setSonando(false);
+    ui.ficha.classList.remove("sonando");
+    if (estado.visible !== null) ponerEstado("En pausa");
+  });
+
+  reproductor.addEventListener("loadedmetadata", () => {
+    ui.total.textContent = reloj(reproductor.duration);
   });
 
   reproductor.addEventListener("timeupdate", () => {
-    if (reproductor.duration) ui.progreso.style.width = `${(reproductor.currentTime / reproductor.duration) * 100}%`;
+    if (estado.arrastrando || !reproductor.duration) return;
+    const f = reproductor.currentTime / reproductor.duration;
+    ui.barra.value = Math.round(f * 1000);
+    pintarBarra(f);
+    ui.actual.textContent = reloj(reproductor.currentTime);
+  });
+
+  reproductor.addEventListener("ended", () => {
+    const c = cuadroActual();
+    if (!c) return;
+    if (c.canciones.length > 1) cargarPista(estado.actual, estado.pista + 1);
+    else { reproductor.currentTime = 0; reproducir(); }
   });
 
   reproductor.addEventListener("error", () => {
-    if (estado.sonando === null || reproductor.src.startsWith("data:")) return;
-    vinilo(estado.sonando)?.setCargando(false);
-    ui.estado.textContent = "No se pudo cargar";
+    if (estado.actual === null || esSilencio()) return;
+    vinilo(estado.actual)?.setCargando(false);
+    ponerEstado("No se pudo cargar la canción");
+  });
+
+  ui.play.addEventListener("click", () => {
+    if (estado.actual === null) return;
+    if (reproductor.paused) reproducir();
+    else reproductor.pause();
+  });
+
+  ui.siguiente.addEventListener("click", () => {
+    if (estado.actual !== null) cargarPista(estado.actual, estado.pista + 1);
+  });
+
+  ui.anterior.addEventListener("click", () => {
+    if (estado.actual === null) return;
+    if (reproductor.currentTime > 3) reproductor.currentTime = 0;
+    else cargarPista(estado.actual, estado.pista - 1);
+  });
+
+  const saltar = s => {
+    if (!reproductor.duration) return;
+    reproductor.currentTime = Math.max(0, Math.min(reproductor.duration - 0.25, reproductor.currentTime + s));
+  };
+  ui.atras.addEventListener("click", () => saltar(-SALTO));
+  ui.adelante.addEventListener("click", () => saltar(SALTO));
+
+  ui.barra.addEventListener("input", () => {
+    estado.arrastrando = true;
+    const f = ui.barra.value / 1000;
+    pintarBarra(f);
+    ui.actual.textContent = reloj(f * (reproductor.duration || 0));
+  });
+
+  ui.barra.addEventListener("change", () => {
+    if (reproductor.duration) reproductor.currentTime = (ui.barra.value / 1000) * reproductor.duration;
+    estado.arrastrando = false;
   });
 
   const crearAnclas = () => {
@@ -131,11 +219,12 @@
     reproductor.src = SILENCIO;
     try { await reproductor.play(); } catch {}
     reproductor.pause();
-
     mostrar(ui.inicio, false);
     mostrar(ui.cargando, true);
     await escenaLista();
-    escena.systems["mindar-image-system"].start();
+    const sistema = escena.systems["mindar-image-system"];
+    if (estado.version && typeof sistema.imageTargetSrc === "string") sistema.imageTargetSrc = `cuadros/targets.mind?v=${estado.version}`;
+    sistema.start();
   };
 
   escena.addEventListener("arReady", () => {
@@ -150,10 +239,11 @@
 
   ui.boton.addEventListener("click", empezar);
 
-  fetch("cuadros.json")
+  fetch("cuadros.json", { cache: "no-cache" })
     .then(r => r.json())
     .then(datos => {
-      estado.cuadros = datos.cuadros;
+      estado.cuadros = datos.cuadros.map(window.normalizarCuadro);
+      estado.version = encodeURIComponent((datos.targetsFirma || "").length + "-" + estado.cuadros.length + "-" + [...(datos.targetsFirma || "")].reduce((h, ch) => (h * 31 + ch.charCodeAt(0)) >>> 0, 7));
       crearAnclas();
       ui.boton.textContent = "Tocar para empezar";
       ui.boton.disabled = false;
@@ -162,5 +252,5 @@
       ui.boton.textContent = "No se pudo cargar la lista de cuadros";
     });
 
-  window.cuadrosAR = { estado, enlaceDirecto };
+  window.cuadrosAR = { estado };
 })();

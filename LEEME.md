@@ -1,38 +1,31 @@
 # Cuadros AR
 
-Página web de realidad aumentada: apuntas la cámara a un cuadro, sale un vinilo girando encima y suena su canción. Funciona en iPhone (Safari) y Android (Chrome), sin instalar nada.
+Página web de realidad aumentada: apuntas la cámara a un cuadro, sale un vinilo girando encima y suena su álbum. Funciona en iPhone (Safari) y Android (Chrome), sin instalar nada.
 
-## Cómo probarlo en el computador
+Página publicada: https://iggnacio17.github.io/cuadros-ar/
 
-```powershell
-python CuadrosAR/servidor.py 8090
-```
+## Agregar cuadros y canciones (editor)
 
-Abre http://localhost:8090 (la página) o http://localhost:8090/compilar.html (el compilador).
+1. Haz doble clic en **editor.cmd** (dentro de esta carpeta). Se abre una ventana negra (déjala abierta) y el editor en el navegador.
+2. Toca **+ Agregar cuadro** y llena la tarjeta:
+   - **Foto del cuadro**: de frente, sin reflejos, recortada al borde del cuadro. JPG o PNG.
+   - **Portada** (opcional): la del álbum. Si no pones una, el vinilo usa el color y el nombre.
+   - **Nombre del álbum**, **artista** y **color** del brillo.
+   - **Canciones**: el nombre de cada una y su link de Google Drive.
+3. Para sacar el link en Drive: clic derecho en la canción → Compartir → Acceso general: **"Cualquier persona con el enlace"** → Copiar enlace. Tiene que ser el link del archivo de audio (mp3, m4a o wav), no de la carpeta.
+4. Toca **▶** al lado de cada canción para comprobar que suena desde Drive.
+5. Toca **Guardar y publicar**. En 1 o 2 minutos la página del celular ya tiene los cambios.
 
-## Agregar un cuadro
+Con **↑ ↓** cambias el orden de los cuadros, y con **Eliminar cuadro** lo quitas.
 
-1. Saca una foto del cuadro de frente, sin reflejos y recortada al borde. Guárdala en `cuadros/imagenes/`.
-2. (Opcional) Pon la portada del álbum (cuadrada) en `cuadros/portadas/`.
-3. Sube la canción a Google Drive → Compartir → "Cualquier persona con el enlace" → Copiar enlace.
-4. Agrega una ficha en `cuadros.json`:
+## Cómo funciona la página
 
-```json
-{
-  "id": "ariana",
-  "imagen": "cuadros/imagenes/ariana.jpg",
-  "titulo": "Nombre de la canción",
-  "artista": "Artista",
-  "portada": "cuadros/portadas/ariana.jpg",
-  "cancion": "https://drive.google.com/file/d/XXXXXXXX/view?usp=sharing",
-  "color": "#ff4f8b"
-}
-```
+- Al detectar un cuadro, aparece su vinilo y empieza la primera canción del álbum. Al terminar una canción pasa sola a la siguiente.
+- Controles: anterior, −10 s, play/pausa, +10 s, siguiente, y la barra para saltar a cualquier parte.
+- Si apartas la cámara, la música se pausa. Puedes seguir escuchando con ▶ o volver a apuntar al cuadro.
 
-5. Con el servidor corriendo, abre `compilar.html` y aprieta **Compilar cuadros**. Así se regenera `cuadros/targets.mind`.
+## Consejos para que la cámara reconozca bien los cuadros
 
-`cancion` acepta un enlace de Drive tal cual lo copias o una ruta local (por ejemplo, `audio/prueba.wav`).
-
-## Publicarlo
-
-La cámara del celular solo funciona con **https**. Sube la carpeta `CuadrosAR` completa a GitHub Pages, Netlify o Cloudflare Pages. `servidor.py` y `compilar.html` son solo para usarlos en tu computador.
+- Mientras más detalle y contraste tenga el cuadro, mejor se reconoce. Las zonas lisas de un solo color cuestan más.
+- La foto que subes al editor tiene que parecerse al cuadro real: misma orientación, sin marco, buena luz.
+- Al escanear, que el cuadro se vea completo y con buena luz, sin reflejos fuertes.

@@ -184,8 +184,38 @@
       this.cargando = false;
       this.sonando = false;
       this.nivelNotas = 0;
+      this.base = new THREE.Group();
+      this.base.add(this.raiz);
+      this.base.visible = false;
+      this.el.sceneEl.object3D.add(this.base);
+      this.metaPos = new THREE.Vector3();
+      this.metaRot = new THREE.Quaternion();
+      this.metaEsc = new THREE.Vector3();
       this.raiz.visible = false;
-      this.el.setObject3D("vinilo", this.raiz);
+    },
+
+    remove() {
+      this.el.sceneEl.object3D.remove(this.base);
+    },
+
+    seguirAncla(dt) {
+      const ancla = this.el.object3D;
+      ancla.updateWorldMatrix(true, false);
+      ancla.matrixWorld.decompose(this.metaPos, this.metaRot, this.metaEsc);
+      if (this.metaEsc.x < 1e-6) return;
+      const b = this.base;
+      if (!b.visible) {
+        b.position.copy(this.metaPos);
+        b.quaternion.copy(this.metaRot);
+        b.scale.copy(this.metaEsc);
+        b.visible = true;
+        return;
+      }
+      const salto = b.position.distanceTo(this.metaPos) / Math.max(this.metaEsc.x, 1e-6);
+      const k = 1 - Math.exp(-dt * (salto > 0.6 ? 30 : 11));
+      b.position.lerp(this.metaPos, k);
+      b.quaternion.slerp(this.metaRot, k);
+      b.scale.lerp(this.metaEsc, k);
     },
 
     mostrar(si) { this.mostrarObjetivo = si ? 1 : 0; },
@@ -204,7 +234,11 @@
       this.aparicion = suave(this.aparicion, this.mostrarObjetivo, this.mostrarObjetivo ? 5 : 9, dt);
       const a = this.aparicion;
       this.raiz.visible = a > 0.01;
-      if (!this.raiz.visible) return;
+      if (!this.raiz.visible) {
+        this.base.visible = false;
+        return;
+      }
+      if (this.mostrarObjetivo) this.seguirAncla(dt);
 
       const rebote = a < 1 ? 1 + Math.sin(a * Math.PI) * 0.12 : 1;
       this.raiz.scale.setScalar(Math.max(0.001, a * rebote));
