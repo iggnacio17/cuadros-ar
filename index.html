@@ -1,0 +1,65 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#0d0b14">
+<title>Cuadros AR</title>
+<link rel="stylesheet" href="css/estilo.css">
+<script src="https://aframe.io/releases/1.5.0/aframe.min.js"></script>
+<script src="https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image-aframe.prod.js"></script>
+<script src="js/vinilo.js"></script>
+</head>
+<body>
+<section id="inicio" class="capa">
+  <div class="logo-disco"></div>
+  <h1>Cuadros AR</h1>
+  <p>Apunta la cámara a un cuadro y escucha la música que guarda.</p>
+  <button id="btn-empezar" class="boton" disabled>Cargando…</button>
+</section>
+
+<section id="cargando-camara" class="capa oculto">
+  <div class="spinner"></div>
+  <div>Abriendo la cámara…</div>
+</section>
+
+<section id="buscando" class="capa oculto">
+  <div class="marco"><i></i><i></i><i></i><i></i></div>
+  <div class="pista">Apunta a un cuadro</div>
+</section>
+
+<section id="error" class="capa oculto">
+  <h2>No se pudo abrir la cámara</h2>
+  <p>Revisa que le diste permiso de cámara a esta página y que estás entrando por https. Luego recarga.</p>
+  <button class="boton" onclick="location.reload()">Reintentar</button>
+</section>
+
+<div id="ficha" class="oculto">
+  <img id="ficha-portada" alt="">
+  <div class="ficha-texto">
+    <div id="ficha-titulo"></div>
+    <div id="ficha-artista"></div>
+    <div class="ficha-pie">
+      <div class="barra"><div id="ficha-progreso"></div></div>
+      <span id="ficha-estado"></span>
+    </div>
+  </div>
+</div>
+
+<audio id="reproductor" playsinline loop></audio>
+
+<a-scene
+  id="escena"
+  mindar-image="imageTargetSrc: cuadros/targets.mind; autoStart: false; uiLoading: no; uiScanning: no; uiError: no; maxTrack: 1; filterMinCF: 0.0001; filterBeta: 0.001"
+  color-space="sRGB"
+  renderer="colorManagement: true; antialias: true"
+  vr-mode-ui="enabled: false"
+  xr-mode-ui="enabled: false"
+  device-orientation-permission-ui="enabled: false"
+  loading-screen="enabled: false">
+  <a-camera position="0 0 0" look-controls="enabled: false"></a-camera>
+</a-scene>
+
+<script src="js/app.js"></script>
+</body>
+</html>

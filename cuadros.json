@@ -1,0 +1,13 @@
+{
+  "cuadros": [
+    {
+      "id": "prueba",
+      "imagen": "cuadros/imagenes/prueba.jpg",
+      "titulo": "Canción de prueba",
+      "artista": "Cuadros AR",
+      "portada": "cuadros/portadas/prueba.jpg",
+      "cancion": "audio/prueba.wav",
+      "color": "#ff4f8b"
+    }
+  ]
+}

@@ -1,0 +1,67 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Cuadros AR · Compilar cuadros</title>
+<link rel="stylesheet" href="css/estilo.css">
+</head>
+<body class="herramienta">
+<main class="panel">
+  <h1>Compilar cuadros</h1>
+  <p class="sub">Lee <code>cuadros.json</code> y genera <code>cuadros/targets.mind</code>, el archivo con el que la cámara reconoce cada cuadro. Hazlo cada vez que agregues o cambies la foto de un cuadro.</p>
+  <ul id="lista" class="lista"></ul>
+  <button id="btn-compilar" class="boton" disabled>Compilar cuadros</button>
+  <div class="barra"><div id="progreso"></div></div>
+  <p id="estado" class="estado">Cargando lista…</p>
+</main>
+<script type="module">
+import { Compiler } from "https://cdn.jsdelivr.net/npm/mind-ar@1.2.5/dist/mindar-image.prod.js";
+
+const lista = document.getElementById("lista");
+const boton = document.getElementById("btn-compilar");
+const estado = document.getElementById("estado");
+const progreso = document.getElementById("progreso");
+
+const datos = await fetch("cuadros.json", { cache: "no-store" }).then(r => r.json());
+const imagenes = [];
+
+for (const [i, c] of datos.cuadros.entries()) {
+  const img = new Image();
+  img.src = c.imagen;
+  await img.decode();
+  imagenes.push(img);
+  const li = document.createElement("li");
+  li.innerHTML = `<img src="${c.imagen}" alt=""><div><b>${i}. ${c.titulo}</b><span>${c.artista || ""}</span><small>${c.imagen}</small></div>`;
+  lista.appendChild(li);
+}
+
+estado.textContent = `${imagenes.length} cuadro(s) listos para compilar.`;
+boton.disabled = false;
+
+boton.addEventListener("click", async () => {
+  boton.disabled = true;
+  estado.textContent = "Compilando… puede tardar un poco por cuadro.";
+  const compilador = new Compiler();
+  const inicio = performance.now();
+  await compilador.compileImageTargets(imagenes, p => {
+    progreso.style.width = `${p.toFixed(1)}%`;
+  });
+  const buffer = await compilador.exportData();
+  const segundos = ((performance.now() - inicio) / 1000).toFixed(1);
+  try {
+    const r = await fetch("/guardar-targets", { method: "POST", body: buffer });
+    if (!r.ok) throw new Error(r.status);
+    estado.textContent = `Listo en ${segundos} s. Guardado en cuadros/targets.mind (${buffer.byteLength} bytes).`;
+  } catch {
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(new Blob([buffer]));
+    a.download = "targets.mind";
+    a.click();
+    estado.textContent = `Listo en ${segundos} s. Se descargó targets.mind: cópialo a la carpeta cuadros/.`;
+  }
+  boton.disabled = false;
+});
+</script>
+</body>
+</html>
