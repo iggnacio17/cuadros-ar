@@ -78,8 +78,32 @@ const probarCancion = (li, cancion, boton) => {
     boton.textContent = "▶";
     probando = null;
   };
-  audio.src = window.enlaceDirecto(cancion.cancion);
-  audio.play().catch(() => {});
+  const tocar = src => {
+    if (probando !== boton) return;
+    audio.src = src;
+    audio.play().catch(() => {});
+  };
+  if (/google\.com/.test(cancion.cancion)) {
+    aviso.textContent = "Bajando la canción desde Drive…";
+    traer(cancion.cancion)
+      .then(ruta => { cancion.archivo = ruta; tocar(ruta); })
+      .catch(e => {
+        aviso.textContent = `✗ ${e.message}`;
+        aviso.className = "c-aviso mal";
+        boton.classList.remove("sonando");
+        boton.textContent = "▶";
+        probando = null;
+      });
+  } else {
+    tocar(cancion.cancion);
+  }
+};
+
+const traer = async enlace => {
+  const r = await fetch(`/api/traer?url=${encodeURIComponent(enlace)}`, { method: "POST" });
+  const datos = await r.json().catch(() => ({}));
+  if (!r.ok || !datos.ok) throw new Error(datos.error || "No pude bajar la canción desde Drive");
+  return datos.ruta;
 };
 
 const pintarCancion = (c, cancion, ol) => {
@@ -89,7 +113,7 @@ const pintarCancion = (c, cancion, ol) => {
   titulo.value = cancion.titulo || "";
   link.value = cancion.cancion || "";
   titulo.addEventListener("input", () => { cancion.titulo = titulo.value; });
-  link.addEventListener("input", () => { cancion.cancion = link.value.trim(); avisoEnlace(li, cancion); });
+  link.addEventListener("input", () => { cancion.cancion = link.value.trim(); delete cancion.archivo; avisoEnlace(li, cancion); });
   li.querySelector('[data-accion="probar"]').addEventListener("click", e => probarCancion(li, cancion, e.currentTarget));
   li.querySelector('[data-accion="quitar"]').addEventListener("click", () => {
     c.canciones.splice(c.canciones.indexOf(cancion), 1);
@@ -251,7 +275,7 @@ const guardarYPublicar = async () => {
   }
   catalogo.forEach(c => { c.canciones = c.canciones.filter(s => s.cancion); });
 
-  const pasos = ["Subir fotos nuevas", "Preparar el reconocimiento de cuadros", "Guardar el catálogo", "Publicar en internet"];
+  const pasos = ["Subir fotos nuevas y bajar canciones de Drive", "Preparar el reconocimiento de cuadros", "Guardar el catálogo", "Publicar en internet"];
   panel.abrir("Guardando…", pasos);
   $("btn-publicar").disabled = true;
   let paso = 0;
@@ -269,6 +293,17 @@ const guardarYPublicar = async () => {
         await enviar(`/api/archivo?ruta=${encodeURIComponent(ruta)}`, c._nuevaPortada);
         c.portada = ruta;
         delete c._nuevaPortada;
+      }
+      for (const s of c.canciones) {
+        if (/google\.com/.test(s.cancion)) {
+          try {
+            s.archivo = await traer(s.cancion);
+          } catch (e) {
+            throw new Error(`"${s.titulo || c.titulo}": ${e.message}`);
+          }
+        } else {
+          delete s.archivo;
+        }
       }
     }
     panel.paso(paso++, "hecho");
@@ -290,7 +325,7 @@ const guardarYPublicar = async () => {
 
     const limpio = catalogo.map(({ id, imagen, titulo, artista, portada, color, canciones }) => ({
       id, imagen, titulo: titulo.trim(), artista: artista.trim(), portada, color,
-      canciones: canciones.map(s => ({ titulo: (s.titulo || "").trim(), cancion: s.cancion }))
+      canciones: canciones.map(s => ({ titulo: (s.titulo || "").trim(), cancion: s.cancion, ...(s.archivo ? { archivo: s.archivo } : {}) }))
     }));
     await enviar("/api/catalogo", JSON.stringify({ targetsFirma: firmaTargets, cuadros: limpio }, null, 2), "application/json");
     panel.paso(paso++, "hecho");

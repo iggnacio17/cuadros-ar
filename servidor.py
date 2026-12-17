@@ -1,10 +1,12 @@
 import http.server
 import json
 import os
+import re
 import shutil
 import socketserver
 import subprocess
 import sys
+import urllib.request
 from urllib.parse import parse_qs, urlparse
 
 RAIZ = os.path.dirname(os.path.abspath(__file__))
@@ -37,13 +39,55 @@ def correr(*args):
     return p.returncode, (p.stdout + p.stderr).strip()
 
 
+TIPOS_AUDIO = {"audio/mpeg": ".mp3", "audio/mp3": ".mp3", "audio/mp4": ".m4a", "audio/x-m4a": ".m4a", "audio/aac": ".aac", "audio/wav": ".wav", "audio/x-wav": ".wav", "audio/ogg": ".ogg", "audio/webm": ".webm", "audio/flac": ".flac"}
+LIMITE_AUDIO = 95 * 1024 * 1024
+
+
+def traer_drive(url):
+    m = re.search(r"/d/([\w-]{10,})", url) or re.search(r"[?&]id=([\w-]{10,})", url)
+    if not m:
+        raise ValueError("No reconozco ese link de Drive")
+    ident = m.group(1)
+    os.makedirs(os.path.join(RAIZ, "audio"), exist_ok=True)
+    for ext in set(TIPOS_AUDIO.values()):
+        existente = os.path.join(RAIZ, "audio", ident + ext)
+        if os.path.exists(existente):
+            return f"audio/{ident}{ext}"
+    pedido = urllib.request.Request(
+        f"https://drive.usercontent.google.com/download?id={ident}&export=download&confirm=t",
+        headers={"User-Agent": "Mozilla/5.0"},
+    )
+    with urllib.request.urlopen(pedido, timeout=120) as r:
+        tipo = r.headers.get("Content-Type", "").split(";")[0].strip().lower()
+        if tipo not in TIPOS_AUDIO:
+            raise ValueError("Drive no entregó un audio. Revisa que esté compartido como 'Cualquier persona con el enlace' y que sea mp3, m4a o wav.")
+        datos = r.read(LIMITE_AUDIO + 1)
+    if len(datos) > LIMITE_AUDIO:
+        raise ValueError("La canción pesa más de 95 MB, GitHub no la acepta.")
+    relativa = f"audio/{ident}{TIPOS_AUDIO[tipo]}"
+    with open(os.path.join(RAIZ, relativa), "wb") as f:
+        f.write(datos)
+    return relativa
+
+
 def limpiar_fotos(catalogo):
     usadas = set()
     for c in catalogo.get("cuadros", []):
         for clave in ("imagen", "portada"):
             if c.get(clave):
                 usadas.add(os.path.normpath(os.path.join(RAIZ, c[clave])))
+        for s in c.get("canciones", []):
+            for clave in ("archivo", "cancion"):
+                if s.get(clave) and not s[clave].startswith("http"):
+                    usadas.add(os.path.normpath(os.path.join(RAIZ, s[clave])))
     borradas = 0
+    carpeta_audio = os.path.join(RAIZ, "audio")
+    if os.path.isdir(carpeta_audio):
+        for nombre in os.listdir(carpeta_audio):
+            completa = os.path.normpath(os.path.join(carpeta_audio, nombre))
+            if completa not in usadas:
+                os.remove(completa)
+                borradas += 1
     for carpeta in CARPETAS_FOTOS:
         ruta = os.path.join(RAIZ, carpeta)
         if not os.path.isdir(ruta):
@@ -130,6 +174,12 @@ class Manejador(http.server.SimpleHTTPRequestHandler):
                 with open(ruta, "wb") as f:
                     f.write(self.leer())
                 self.responder(200, {"ok": True})
+            elif url.path == "/api/traer":
+                enlace = parse_qs(url.query).get("url", [""])[0]
+                try:
+                    self.responder(200, {"ok": True, "ruta": traer_drive(enlace)})
+                except Exception as e:
+                    self.responder(400, {"ok": False, "error": str(e)})
             elif url.path == "/api/targets":
                 with open(os.path.join(RAIZ, "cuadros", "targets.mind"), "wb") as f:
                     f.write(self.leer())
