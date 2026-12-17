@@ -1,5 +1,5 @@
 {
-  "targetsFirma": "cuadros/imagenes/prueba.jpg",
+  "targetsFirma": "cuadros/imagenes/prueba.jpg|cuadros/imagenes/cuadro-w36j4-mxqw3rhx.jpg",
   "cuadros": [
     {
       "id": "prueba",
@@ -12,10 +12,20 @@
         {
           "titulo": "Melodía de prueba",
           "cancion": "audio/prueba.wav"
-        },
+        }
+      ]
+    },
+    {
+      "id": "cuadro-w36j4",
+      "imagen": "cuadros/imagenes/cuadro-w36j4-mxqw3rhx.jpg",
+      "titulo": "Perfect Night",
+      "artista": "LE SSERAFIM",
+      "portada": "cuadros/portadas/cuadro-w36j4-mxqw3rhx.jpg",
+      "color": "#7a50ff",
+      "canciones": [
         {
-          "titulo": "Melodía de prueba (otra vez)",
-          "cancion": "audio/prueba.wav"
+          "titulo": "Perfect Night",
+          "cancion": "https://drive.google.com/file/d/15xGChZKYpcIjUO1R_WjtAyc0x7cAHeuH/view?usp=sharing"
         }
       ]
     }
