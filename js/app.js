@@ -77,8 +77,8 @@
     }
     estado.actual = i;
     estado.pista = (pista + c.canciones.length) % c.canciones.length;
-    const pista = c.canciones[estado.pista];
-    reproductor.src = pista.archivo || window.enlaceDirecto(pista.cancion);
+    const elegida = c.canciones[estado.pista];
+    reproductor.src = elegida.archivo || window.enlaceDirecto(elegida.cancion);
     ui.actual.textContent = "0:00";
     ui.total.textContent = "0:00";
     ui.barra.value = 0;
