@@ -1,5 +1,5 @@
 {
-  "targetsFirma": "cuadros/imagenes/prueba.jpg|cuadros/imagenes/cuadro-w36j4-mxqw3rhx.jpg",
+  "targetsFirma": "cuadros/imagenes/prueba.jpg|cuadros/imagenes/cuadro-w36j4-mxqw3rhx.jpg|cuadros/imagenes/cuadro-wosnt-mxqwrr47.jpg",
   "cuadros": [
     {
       "id": "prueba",
@@ -27,6 +27,21 @@
           "titulo": "Perfect Night",
           "cancion": "https://drive.google.com/file/d/15xGChZKYpcIjUO1R_WjtAyc0x7cAHeuH/view?usp=sharing",
           "archivo": "audio/15xGChZKYpcIjUO1R_WjtAyc0x7cAHeuH.mp3"
+        }
+      ]
+    },
+    {
+      "id": "cuadro-wosnt",
+      "imagen": "cuadros/imagenes/cuadro-wosnt-mxqwrr47.jpg",
+      "titulo": "GIVENCHY",
+      "artista": "DUKI",
+      "portada": "cuadros/portadas/cuadro-wosnt-mxqwrr47.jpg",
+      "color": "#3cdcc8",
+      "canciones": [
+        {
+          "titulo": "GIVENCHY",
+          "cancion": "https://drive.google.com/file/d/1WxQvwAwDZemfp5OGLpukN20f5NXIzopd/view?usp=sharing",
+          "archivo": "audio/1WxQvwAwDZemfp5OGLpukN20f5NXIzopd.mp3"
         }
       ]
     }
